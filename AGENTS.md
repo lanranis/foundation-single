@@ -33,6 +33,19 @@ Foundation 是其他项目的基础底座，面向单机部署场景。项目用
 - 开发运行：`./gradlew bootRun`
 - 运行产物：`java -jar build/libs/foundation-0.1.0-SNAPSHOT.jar`
 
+## 包结构与依赖边界
+
+- 根包只保留应用入口和极少量全局声明，不直接堆放工具类或业务类。
+- `toolkit` 只放业务无关的纯 Java 工具，原则上只依赖 JDK，不得依赖 Spring、Jackson、Servlet、`support`、`shared` 或业务包。
+- `toolkit` 下的具体类必须进入 `text`、`time`、`id`、`codec`、`validation` 等职责明确的子包；`internal` 不构成稳定 API。
+- `support` 隔离 Spring、Jackson、Servlet 等框架能力，可以依赖 `toolkit`，不得承载业务规则或依赖具体业务包。
+- `shared` 只放至少被两个真实业务域使用且语义完全一致的业务概念，可以依赖 `toolkit`，不得依赖具体业务域或 `support`。
+- 依赖业务的常用代码默认留在对应业务域，根据职责放入 `api`、`application`、`domain` 或 `infrastructure`，不得因为调用次数多就移动到 `toolkit` 或 `shared`。
+- 禁止使用 `CommonUtils`、`GlobalUtils`、`SharedUtils` 等模糊命名；优先使用 `Calculator`、`Validator`、`Policy`、`Formatter`、`Parser`、`Mapper`、`Factory` 或 `Generator` 表达职责。
+- 不预建名称未知的业务空包；复制模板并确定业务能力后再按需创建。
+
+详细规则见 `docs/architecture/package-boundaries.md`。
+
 ## OpenSpec 基本用法
 
 OpenSpec 目录是需求与实现之间的事实依据：

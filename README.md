@@ -23,9 +23,15 @@ Foundation 是面向单机部署的 Java 基础工程，用于沉淀其他项目
 ├── build.gradle.kts
 ├── settings.gradle.kts
 ├── gradle/wrapper/
+├── docs/architecture/
+│   └── package-boundaries.md
 ├── src/
 │   ├── main/
 │   │   ├── java/com/lanran/foundation/
+│   │   │   ├── FoundationApplication.java
+│   │   │   ├── toolkit/
+│   │   │   ├── support/
+│   │   │   └── shared/
 │   │   └── resources/
 │   └── test/
 │       └── java/com/lanran/foundation/
@@ -33,6 +39,15 @@ Foundation 是面向单机部署的 Java 基础工程，用于沉淀其他项目
     ├── specs/
     └── changes/
 ```
+
+## 包架构
+
+- `toolkit`：不包含业务语义、原则上只依赖 JDK 的纯 Java 工具。
+- `support`：Spring、Jackson、Servlet 等框架和第三方技术支持。
+- `shared`：至少被两个真实业务域使用且语义完全一致的共享业务概念。
+- 具体业务在确定名称后按 `api`、`application`、`domain`、`infrastructure` 纵向组织。
+
+完整的准入标准、依赖方向、命名规则及模板复制检查清单见 [包结构与能力边界](docs/architecture/package-boundaries.md)。
 
 ## 构建与测试
 
