@@ -1,0 +1,42 @@
+# Gradle
+.gradle/
+build/
+work/
+
+# Java
+*.class
+hs_err_pid*
+*.hprof
+*.pid
+
+# Logs
+*.log
+logs/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+.run/
+.fleet/
+.vscode/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+src/main/resources/application-local.properties
+src/main/resources/application-local.yaml
+src/main/resources/application-local.yml

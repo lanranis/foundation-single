@@ -1,0 +1,77 @@
+# Foundation 项目说明
+
+## 项目定位
+
+Foundation 是其他项目的基础底座，面向单机部署场景。项目用于沉淀可复用的工程结构、基础能力和开发约定；具体业务能力应保持可选，避免基础层与某个业务域强耦合。
+
+本项目已集成 OpenSpec，需求设计、变更实现和归档应以仓库中的 OpenSpec 产物为依据。
+
+## 当前状态
+
+- 仓库已经初始化为可构建、可测试、可独立启动的单模块 Spring Boot 工程。
+- 已存在 `openspec/config.yaml`，OpenSpec 使用 `spec-driven` 模式。
+- 项目坐标为 `com.lanran:foundation`，基础包名为 `com.lanran.foundation`。
+
+## 技术基线
+
+| 项目 | 约定 |
+| --- | --- |
+| 运行形态 | 单机部署 |
+| 开发语言 | Java |
+| JDK | Eclipse Temurin 25 LTS |
+| 构建工具 | Gradle 9.7.1 Wrapper |
+| 构建脚本 | 优先使用 Kotlin DSL（`build.gradle.kts`） |
+| 应用框架 | Spring Boot 4.1.1 |
+| 规格管理 | OpenSpec（spec-driven） |
+
+项目使用 Gradle Wrapper 固定构建版本，并通过 Java Toolchain 固定 JDK 25，确保开发机和部署环境得到一致的构建结果。本机未安装 JDK 25 时，构建可以自动获取 Temurin 25；运行可执行 Jar 的环境必须提供 JDK 25。
+
+## 基础命令
+
+- 完整构建：`./gradlew clean build`
+- 执行测试：`./gradlew test`
+- 开发运行：`./gradlew bootRun`
+- 运行产物：`java -jar build/libs/foundation-0.1.0-SNAPSHOT.jar`
+
+## OpenSpec 基本用法
+
+OpenSpec 目录是需求与实现之间的事实依据：
+
+- `openspec/config.yaml`：OpenSpec 项目配置。
+- `openspec/specs/`：已经生效的项目规格。
+- `openspec/changes/`：正在设计或实现的变更。
+- `openspec/changes/archive/`：已经完成并归档的变更。
+
+建议工作流程：
+
+1. 对需要改变行为、接口、数据结构或工程能力的工作，先创建 OpenSpec change。
+2. 评审并确认 proposal、spec 和 tasks，再开始实现。
+3. 实现时按 tasks 推进，并同步必要的测试与文档。
+4. 验证实现符合规格后，将 change 归档。
+
+纯说明修正、无行为变化的小型维护可以直接处理；如果无法判断是否需要 change，优先先澄清影响范围。
+
+## 工程约定
+
+- 基础能力应模块边界清晰、默认配置安全，并允许上层项目覆盖。
+- 保持单机可运行，不默认依赖 Kubernetes、服务注册中心或分布式中间件。
+- 新增外部依赖前说明用途、维护状态、许可证以及可替代方案。
+- 依赖版本优先由 Spring Boot 的依赖管理统一控制，确有必要时才单独覆盖。
+- 配置与密钥分离；密码、令牌、私钥和真实环境配置不得提交到仓库。
+- 每项行为变更应包含相应测试；修复缺陷时优先补充可复现问题的测试。
+- 提交前至少执行 `./gradlew clean build`，完成编译、自动化测试和打包验证。
+
+## 实施边界
+
+- 未经确认，不擅自升级或替换 JDK、Gradle、Spring Boot 及关键基础依赖。
+- 未经规格说明，不把特定业务逻辑放入基础底座。
+- 不为单机部署场景预先引入不必要的分布式复杂度。
+- 修改既有文件时采用最小改动，并保留用户尚未提交的内容。
+
+## 后续演进事项
+
+- 首批需要纳入底座的基础能力。
+- 是否增加健康检查、统一异常处理和可观测性能力。
+- 出现清晰的复用边界后，是否拆分为多模块工程。
+
+后续能力应通过独立 OpenSpec change 评审后实施。
