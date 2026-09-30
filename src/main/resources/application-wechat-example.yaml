@@ -1,0 +1,12 @@
+# 复制相关配置到本地配置或直接填入此文件并启用 wechat-example profile。
+# mini-program 与 website 需要各自的 AppID 和 AppSecret，并归属同一开放平台。
+foundation:
+  wechat:
+    platform-key: ""
+    mini-program:
+      app-id: ""
+      app-secret: ""
+    website:
+      app-id: ""
+      app-secret: ""
+      redirect-uri: ""
