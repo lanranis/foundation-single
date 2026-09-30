@@ -77,6 +77,9 @@ t<domain>_<entity>[_<qualifier>...]
 ## 表结构通用要求
 
 - 每张表必须有明确主键。
+- 普通业务表、用户表和身份表统一使用 `id bigint generated always as identity primary key`；ID 无业务含义、不可修改，不以登录名或微信标识代替主键。Java 使用 `Long`，外键使用 `bigint`。自增 ID 不保证连续，不用于表示记录数量。
+- 用户 ID 仅在后端持久化、身份关联和会话中使用，不在公开 DTO 中返回。公开用户资料使用 `loginName`，该字段可修改且允许为空，不是永久身份编号，不能用于外键、授权依据或会话定位。
+- 登录名保存在用户主体表，规范化后全局唯一、不区分大小写；微信首次登录无需填写。数据库允许多个 NULL，但不接受空串；设置和修改通过当前用户的已认证会话完成，不接受客户端提交内部 ID。
 - 必填文本字段应同时设置 `not null` 和非空白检查，避免只包含空格。
 - 唯一性属于业务规则时，应使用数据库唯一约束保证。
 - 索引应对应实际查询条件，不为每个字段机械创建索引。
@@ -100,8 +103,8 @@ t<domain>_<entity>[_<qualifier>...]
 | 对象 | 用途 | 说明 |
 | --- | --- | --- |
 | `public.tcomm_dict` | 平台公共字典 | 使用 `dict_type + dict_code` 唯一标识字典项，RLS 已启用 |
-| `public.tusr_user` | 用户主体 | user_status 字典约束；微信 UnionID 可为空 |
-| `public.tusr_password_identity` | 账号密码身份 | 用户唯一、规范化账号唯一 |
+| `public.tusr_user` | 用户主体 | 自增 ID；可空、可修改、全局唯一的登录名；user_status 字典约束；微信 UnionID 可为空 |
+| `public.tusr_password_identity` | 账号密码身份 | 自增 ID；用户唯一；账号以用户主体的登录名为准 |
 | `public.tusr_wechat_identity` | 微信应用身份 | wechat_channel 字典约束；AppID/OpenID 唯一 |
 
 字典初始化包含 user_status（active、disabled、cancelled）和 wechat_channel（mini_program、website）。类型列固定，复合外键避免引用其他字典类型；应用同时检查 enabled。停用字典项不会删除已有用户，但会阻止对应登录。字典编码是协议约定，不应改名或扩展后期待应用自动增加新行为。
@@ -109,3 +112,9 @@ t<domain>_<entity>[_<qualifier>...]
 2026-09-30 用户与登录身份结构新增：远端已有 tcomm_dict 时，只执行 schema.sql 中用户结构和相应字典初始化部分；完整文件用于空数据库。执行远端变更后以 Supabase migration history 记录，不重复创建已有字典表。
 
 2026-09-30 已有结构兼容：远端字典启用字段仍为 is_enabled，当前新库规范使用 enabled。此次未重命名旧字段；应用查询兼容两者，优先使用 enabled。新库继续使用 schema.sql 的最终结构。旧库字段统一需另行评估既有调用方。
+
+2026-09-30 自增主键和登录名迁移：完整 SQL 留在 schema.sql 第 3 节的注释区域，旧库单独执行，不随空库初始化运行。保留旧 UUID 的 legacy 映射列，供数据核对和恢复使用；新库不创建这些过渡列。迁移需暂停应用写入，完成后同步部署新版并重启清空旧会话。登录名从密码身份迁入用户主体，密码哈希及身份关联不变。禁止在未备份和核验前清理 legacy 列。
+
+该迁移已应用到 Foundation Supabase 项目。核验四张表的 id 均为 bigint/ALWAYS identity，身份表 user_id 为 bigint；迁移前后均为 1 个用户、1 条密码身份、0 条微信身份，旧 UUID 映射对应的密码关联完整保留。真实数据库测试在事务内写入并回滚，不保留测试用户，但自增序列会消耗编号，出现空号属正常行为。
+
+2026-09-30 迁移后检查仅有 INFO：后端专用表启用 RLS 但未开放策略，以及小数据量下的未使用索引；没有新增安全警告。说明参见 [RLS 无策略提示](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) 和 [未使用索引提示](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index)。不为消除提示而开放访问或删除约束支持索引。
