@@ -1,3 +1,10 @@
 spring:
   application:
     name: foundation
+---
+spring:
+  config:
+    activate:
+      on-profile: "!supabase"
+  autoconfigure:
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration

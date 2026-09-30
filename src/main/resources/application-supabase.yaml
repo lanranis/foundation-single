@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require&connectTimeout=10&socketTimeout=30
+    username: postgres.zcycxqcgrrlyyqaxizga
+    # 替换为 Supabase 数据库密码，不是 API key。
+    password: "YOUR-PASSWORD"
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      connection-timeout: 10000
+      validation-timeout: 5000
+  sql:
+    init:
+      mode: never
