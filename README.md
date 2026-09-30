@@ -1,6 +1,6 @@
 # Foundation
 
-Foundation 是面向单机部署的 Java 基础工程，用于沉淀其他项目可以复用的工程结构、基础能力和开发约定。仓库采用 OpenSpec 管理需求、设计和实施过程。
+Foundation 是面向单机部署的 Java 基础工程，用于沉淀其他项目可以复用的工程结构、基础能力和开发约定。初版开发直接实现和验证；OpenSpec 已集成但暂不使用，待用户确认稳定版本后用于后续迭代。
 
 ## 技术基线
 
@@ -72,10 +72,12 @@ Foundation 是面向单机部署的 Java 基础工程，用于沉淀其他项目
 java -jar build/libs/foundation-0.1.0-SNAPSHOT.jar
 ```
 
-应用默认监听 `8080` 端口。目前只提供基础 Web 运行环境，没有业务接口，也不依赖数据库、注册中心或消息中间件。
+应用默认监听 `8080` 端口。默认 profile 提供基础运行环境；启用 supabase 后提供账号密码登录和微信登录后端接口，使用方法见 [用户与登录](docs/user-auth.md)。微信真实授权还需配置各应用凭据。
 
 ## OpenSpec 工作流
 
-影响行为、接口、数据结构或工程能力的修改，应先在 `openspec/changes/` 中建立变更并完成 proposal、spec、design 和 tasks，再实施、验证和归档。已经生效的规格保存在 `openspec/specs/`。
+数据库连接、命名、结构、初始化数据和权限约定见 [数据库维护规则](docs/database/README.md)，可执行的完整数据库结构和初始化数据见 [数据库初始化脚本](docs/database/schema.sql)。通过 `supabase` profile 启用数据库，默认构建不访问云数据库。
+
+初版期间暂停 OpenSpec 工作流，既有文档保留供参考，不作为开发门槛。用户确认稳定版本并恢复使用后，影响行为、接口、数据结构或工程能力的迭代再建立 change，完成设计、实施、验证和归档。已经生效的规格保存在 `openspec/specs/`。
 
 更多项目约定见 [AGENTS.md](AGENTS.md)。
