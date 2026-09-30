@@ -20,6 +20,7 @@ Bean Validation 注解和 Javadoc；领域不可变快照及内部状态可以�
 | POST | /api/auth/wechat/website/bind/authorize | 登录后获取微信绑定授权地址 |
 | GET | /api/auth/wechat/website/callback | code、state 回调，返回登录 JSON |
 | GET | /api/auth/me | 当前用户资料 |
+| PUT | /api/auth/me/login-name | 当前用户设置或修改唯一登录名 |
 | POST | /api/auth/logout | 撤销当前凭证，返回 204 |
 
 注册和密码登录请求：
@@ -31,8 +32,16 @@ Bean Validation 注解和 Javadoc；领域不可变快照及内部状态可以�
 账号为 3～64 位英文、数字或下划线，不区分大小写；密码至少 8 个字符，UTF-8 长度不超过
 72 字节。密码保存为含算法标识的 BCrypt 哈希。连续五次密码错误锁定十五分钟。
 注册只创建身份，随后调用登录接口；登录返回 accessToken、tokenType、expiresAt、user。
-受保护接口使用 `Authorization: Bearer <accessToken>`。user 仅包含 id、nickname、avatarUrl、status。
+受保护接口使用 `Authorization: Bearer <accessToken>`。user 仅包含 loginName、nickname、avatarUrl、status，不返回内部自增 ID。
 错误统一返回 message，不回显原始密码或数据库异常。
+
+用户、密码身份和微信身份均使用 bigint 自增主键，Java 使用 Long；ID 无业务含义且不对外暴露。
+登录名存于用户主体，允许微信首次登录时为 null。它是可修改的唯一登录标识，不是永久编号；
+内部关联与会话始终使用不变的用户 ID，改名不会产生新用户或使当前会话失效。
+使用当前 Bearer 凭证向 `PUT /api/auth/me/login-name` 提交 `{"loginName":"new_name"}` 可填写或修改；
+不区分大小写的全局唯一约束同时覆盖微信用户和密码用户，重复返回 409。
+修改后密码用户使用新登录名登录，旧登录名立即失效并可被其他用户使用，不支持旧名别名。
+微信用户填写登录名不等于设置密码，仍通过微信登录；后续密码设置能力另行实现。
 
 ## 微信配置与联调
 
@@ -77,3 +86,5 @@ HTTP 微信流程使用替身验证回调和身份绑定，不代表真实微信
 
 远端三张用户表已启用 RLS 并撤销 anon/authenticated 权限，只通过 Java 后端访问；
 Supabase 提示 RLS 未配置策略属于本次后端专用访问设计。
+
+数据库密码通过环境变量 `SUPABASE_DB_PASSWORD` 提供，禁止将真实密码写入配置或提交到仓库。

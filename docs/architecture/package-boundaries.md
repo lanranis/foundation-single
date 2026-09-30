@@ -159,3 +159,46 @@ toolkit ---------------> JDK
 6. 更新 README、`AGENTS.md` 和本架构文档中的项目名称及包名。
 7. 删除模板中与新项目无关的示例或可选能力。
 8. 执行 `./gradlew clean build javadoc` 验证复制结果。
+
+## 持久层约定
+
+默认采用 MyBatis-Plus 3.5.17（Apache 2.0，官方持续维护并提供 Spring Boot 4 starter）。
+用于减少实体映射与通用 CRUD 的重复代码；MyBatis 是 SQL 优先的替代方案，jOOQ 更适合复杂查询和类型安全代码生成。
+版本由项目显式固定，因为 Spring Boot BOM 不管理 MyBatis-Plus。
+
+- 业务域的 `infrastructure.persistence.entity` 放持久化实体，`infrastructure.persistence.mapper` 放 Mapper，`infrastructure.persistence.repository` 放存储适配器；扫描及其他配置放 `infrastructure.config`，领域对象不包含 MyBatis 注解。
+- 按表及职责拆分 Mapper；Repository 组合 Mapper 并转换领域快照，不直接继承通用 Service。
+- 普通主键查询、条件查询和插入优先使用 `BaseMapper`、Lambda 条件构造器；锁、联表查询及原子更新使用显式 SQL。
+- SQL 参数使用 `#{}` 绑定，禁止将用户输入拼接到 SQL 或 `${}`。
+- 自增主键使用 `IdType.AUTO`，不使用框架默认的分布式 ID；插入时保留数据库默认值。
+- `INSERT ... RETURNING` 使用 `@Select(affectData = true)` 并清理缓存，保证事务提交及回滚语义。
+- 事务在应用层组织。事务级 advisory lock 和 `FOR UPDATE` 必须在同一数据源的 Spring 事务中执行。
+- 当前版本号仅按原有 SQL 原子递增，未启用乐观锁插件；增加版本比对需要单独设计并发冲突处理。
+- 禁用二级缓存并使用语句级一级缓存，避免同一事务内锁查询复用缓存结果。
+- 用户 Mapper 仅在 `supabase` profile 启用，无数据库的默认启动方式保持可用。
+
+持久化实体统一用 Lombok `@Getter`、`@Setter`，不手写访问器。
+Lombok 使用 MIT 许可证，官方已支持 JDK 25，作为仅编译期依赖和注解处理器接入，版本由 Spring Boot BOM 管理；替代方案是手写或 IDE 生成访问器。
+不对密码身份使用 `@Data`，避免自动生成的 `toString()` 输出密码哈希。
+
+## 用户域目录组织
+
+请求与响应按方向分包，基础设施按技术职责分包；父包不混放不同职责的类。
+
+```text
+user/
+├── api/
+│   ├── dto/request/       # 外部请求入参与校验
+│   └── dto/response/      # 对外响应模型
+├── application/          # 用例、事务组织与会话管理
+├── domain/               # 领域模型
+└── infrastructure/
+    ├── config/           # 认证及 Mapper 扫描配置
+    ├── wechat/           # 微信外部服务适配
+    └── persistence/
+        ├── entity/       # 数据库实体与字段映射
+        ├── mapper/       # 数据库操作接口及 SQL
+        └── repository/   # 组合 Mapper、转换领域快照
+```
+
+新增类依据职责进入相应子包，不直接堆入 `dto`、`infrastructure` 或 `persistence` 父包。
