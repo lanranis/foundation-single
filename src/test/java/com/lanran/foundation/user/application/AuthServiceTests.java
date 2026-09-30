@@ -12,16 +12,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.lanran.foundation.user.domain.User;
-import com.lanran.foundation.user.infrastructure.UserRepository;
-import com.lanran.foundation.user.infrastructure.WechatClient.Identity;
+import com.lanran.foundation.user.infrastructure.persistence.repository.UserRepository;
+import com.lanran.foundation.user.infrastructure.wechat.WechatClient.Identity;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
-
-import java.util.UUID;
 
 class AuthServiceTests {
     private UserRepository users;
@@ -31,6 +29,7 @@ class AuthServiceTests {
     @SuppressWarnings("unchecked")
     void setup() {
         users = mock(UserRepository.class);
+        when(users.loginNameOwner(anyString())).thenReturn(null);
         var tx = mock(TransactionTemplate.class);
         when(tx.execute(any()))
                 .thenAnswer(
@@ -50,7 +49,7 @@ class AuthServiceTests {
 
     @Test
     void fifthWrongPasswordUpdatesLockBeforeReturningFailure() {
-        var id = UUID.randomUUID();
+        Long id = 101L;
         var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
         when(users.password("alice"))
                 .thenReturn(
@@ -63,8 +62,8 @@ class AuthServiceTests {
 
     @Test
     void knownUnionIdLinksNewWebsiteIdentityToExistingUser() {
-        var id = UUID.randomUUID();
-        User user = new User(id, null, null, "active", "platform", "union");
+        Long id = 101L;
+        User user = new User(id, null, null, null, "active", "platform", "union");
         when(users.enabled(anyString(), anyString())).thenReturn(true);
         when(users.union("platform", "union")).thenReturn(user);
         when(users.user(id)).thenReturn(user);
@@ -75,12 +74,12 @@ class AuthServiceTests {
 
     @Test
     void refusesToMergeConflictingIdentities() {
-        var id = UUID.randomUUID();
-        var other = UUID.randomUUID();
+        Long id = 101L;
+        Long other = 102L;
         when(users.enabled(anyString(), anyString())).thenReturn(true);
         when(users.wechat("app", "open")).thenReturn(new UserRepository.Wechat(id, "website"));
         when(users.union("platform", "union"))
-                .thenReturn(new User(other, null, null, "active", "platform", "union"));
+                .thenReturn(new User(other, null, null, null, "active", "platform", "union"));
         assertThrows(
                 AuthFailure.class,
                 () ->
@@ -97,6 +96,36 @@ class AuthServiceTests {
                         auth.wechat(
                                 new Identity("mini_program", "platform", "app", "open", null),
                                 null));
+        verify(users, never()).create(any());
+    }
+
+    @Test
+    void wechatUserCanSetAndChangeLoginNameWithoutCreatingPassword() {
+        Long id = 101L;
+        User user = new User(id, null, null, null, "active", null, null);
+        when(users.user(id)).thenReturn(user);
+        when(users.enabled("user_status", "active")).thenReturn(true);
+        auth.changeLoginName(id, "Alice");
+        verify(users).loginName(id, "Alice", "alice");
+        verify(users, never()).password(any(), anyString());
+    }
+
+    @Test
+    void rejectsLoginNameOwnedByAnotherUser() {
+        Long id = 101L;
+        when(users.user(id)).thenReturn(new User(id, null, null, null, "active", null, null));
+        when(users.enabled("user_status", "active")).thenReturn(true);
+        when(users.loginNameOwner("alice")).thenReturn(102L);
+        assertEquals(
+                org.springframework.http.HttpStatus.CONFLICT,
+                assertThrows(AuthFailure.class, () -> auth.changeLoginName(id, "Alice")).status());
+        verify(users, never()).loginName(any(), anyString(), anyString());
+    }
+
+    @Test
+    void registrationRejectsNameReservedByWechatUserWithoutPassword() {
+        when(users.loginNameOwner("alice")).thenReturn(102L);
+        assertThrows(AuthFailure.class, () -> auth.register("Alice", "test-password"));
         verify(users, never()).create(any());
     }
 }

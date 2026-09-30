@@ -1,4 +1,4 @@
-package com.lanran.foundation.user.infrastructure;
+package com.lanran.foundation.user.infrastructure.wechat;
 
 import com.lanran.foundation.user.application.AuthFailure;
 

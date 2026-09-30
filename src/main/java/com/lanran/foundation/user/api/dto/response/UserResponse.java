@@ -1,12 +1,10 @@
-package com.lanran.foundation.user.api.dto;
-
-import java.util.UUID;
+package com.lanran.foundation.user.api.dto.response;
 
 /** 对外返回的用户资料，不包含密码哈希和微信身份标识。 */
 public class UserResponse {
 
-    /** 用户主键。 */
-    private final UUID id;
+    /** 可修改的登录名，微信首次登录时允许为空；不代表永久身份。 */
+    private final String loginName;
 
     /** 昵称。 */
     private final String nickname;
@@ -18,16 +16,16 @@ public class UserResponse {
     private final String status;
 
     /** 创建响应对象。 */
-    public UserResponse(UUID id, String nickname, String avatarUrl, String status) {
-        this.id = id;
+    public UserResponse(String loginName, String nickname, String avatarUrl, String status) {
+        this.loginName = loginName;
         this.nickname = nickname;
         this.avatarUrl = avatarUrl;
         this.status = status;
     }
 
-    /** 返回用户主键。 */
-    public UUID getId() {
-        return id;
+    /** 返回当前登录名。 */
+    public String getLoginName() {
+        return loginName;
     }
 
     /** 返回昵称。 */

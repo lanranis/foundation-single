@@ -11,7 +11,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.UUID;
 
 class LoginSessionsTests {
     private static class MutableClock extends Clock {
@@ -34,7 +33,7 @@ class LoginSessionsTests {
     void tokenIsUnpredictableRevocableAndExpires() {
         var clock = new MutableClock();
         var sessions = new LoginSessions(clock);
-        var id = UUID.randomUUID();
+        Long id = 101L;
         var first = sessions.issue(id);
         var second = sessions.issue(id);
         assertNotEquals(first.token(), second.token());

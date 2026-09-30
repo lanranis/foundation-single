@@ -3,7 +3,7 @@ spring:
     url: jdbc:postgresql://aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require&connectTimeout=10&socketTimeout=30
     username: postgres.zcycxqcgrrlyyqaxizga
     # 替换为 Supabase 数据库密码，不是 API key。
-    password: "YOUR-PASSWORD"
+    password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 5
@@ -13,3 +13,10 @@ spring:
   sql:
     init:
       mode: never
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 每次读取均访问数据库，避免同一事务中通用查询缓存影响锁与原子更新。
+    local-cache-scope: STATEMENT
+    cache-enabled: false

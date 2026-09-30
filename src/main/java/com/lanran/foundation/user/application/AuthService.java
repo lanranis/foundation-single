@@ -1,8 +1,8 @@
 package com.lanran.foundation.user.application;
 
 import com.lanran.foundation.user.domain.User;
-import com.lanran.foundation.user.infrastructure.UserRepository;
-import com.lanran.foundation.user.infrastructure.WechatClient.Identity;
+import com.lanran.foundation.user.infrastructure.persistence.repository.UserRepository;
+import com.lanran.foundation.user.infrastructure.wechat.WechatClient.Identity;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -48,17 +48,34 @@ public class AuthService {
         return tx.execute(
                 s -> {
                     users.lock("password:" + normalized);
-                    if (users.password(normalized) != null) {
+                    if (users.loginNameOwner(normalized) != null) {
                         throw failure(HttpStatus.CONFLICT, "账号已存在");
                     }
                     requireDictionary("user_status", "active");
-                    UUID id = users.create(name.strip());
-                    users.password(id, name.strip(), normalized, hash);
+                    Long id = users.create(name.strip());
+                    users.loginName(id, name.strip(), normalized);
+                    users.password(id, hash);
                     return users.user(id);
                 });
     }
 
     private record Attempt(User user, String error) {}
+
+    /** 当前用户设置或修改登录名；微信用户无需先创建密码身份。 */
+    public User changeLoginName(Long userId, String name) {
+        String normalized = normalize(name);
+        return tx.execute(
+                s -> {
+                    active(userId);
+                    users.lock("password:" + normalized);
+                    Long owner = users.loginNameOwner(normalized);
+                    if (owner != null && !owner.equals(userId)) {
+                        throw failure(HttpStatus.CONFLICT, "账号已存在");
+                    }
+                    users.loginName(userId, name.strip(), normalized);
+                    return users.user(userId);
+                });
+    }
 
     /** 验证密码；连续五次错误锁定十五分钟，错误计数在返回失败前提交。 */
     public User login(String name, String password) {
@@ -98,7 +115,7 @@ public class AuthService {
     }
 
     /** 检查用户状态及其字典启用状态，用于登录和已有会话鉴权。 */
-    public User active(UUID id) {
+    public User active(Long id) {
         User user = users.user(id);
         if (user == null
                 || !"active".equals(user.status())
@@ -109,7 +126,7 @@ public class AuthService {
     }
 
     /** 关联已经由微信服务端验证的身份；bindingUser 非空时执行显式绑定。 */
-    public User wechat(Identity identity, UUID bindingUser) {
+    public User wechat(Identity identity, Long bindingUser) {
         return tx.execute(
                 s -> {
                     users.lock("wechat:" + identity.platform());
@@ -122,7 +139,7 @@ public class AuthService {
                             identity.unionid() == null
                                     ? null
                                     : users.union(identity.platform(), identity.unionid());
-                    UUID id =
+                    Long id =
                             existing == null
                                     ? (byUnion == null ? null : byUnion.id())
                                     : existing.userId();

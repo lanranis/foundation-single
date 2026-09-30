@@ -1,4 +1,4 @@
-package com.lanran.foundation.user.api.dto;
+package com.lanran.foundation.user.api.dto.response;
 
 import java.time.Instant;
 

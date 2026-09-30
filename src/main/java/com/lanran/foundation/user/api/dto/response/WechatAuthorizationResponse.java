@@ -1,4 +1,4 @@
-package com.lanran.foundation.user.api.dto;
+package com.lanran.foundation.user.api.dto.response;
 
 /** 微信网站扫码授权入口。 */
 public class WechatAuthorizationResponse {

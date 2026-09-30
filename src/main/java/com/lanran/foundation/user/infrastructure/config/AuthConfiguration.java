@@ -1,4 +1,4 @@
-package com.lanran.foundation.user.infrastructure;
+package com.lanran.foundation.user.infrastructure.config;
 
 import com.lanran.foundation.user.application.AuthFailure;
 import com.lanran.foundation.user.application.AuthService;

@@ -11,8 +11,8 @@ import static org.mockito.Mockito.when;
 import com.lanran.foundation.user.application.AuthService;
 import com.lanran.foundation.user.application.LoginSessions;
 import com.lanran.foundation.user.domain.User;
-import com.lanran.foundation.user.infrastructure.WechatClient;
-import com.lanran.foundation.user.infrastructure.WechatClient.Identity;
+import com.lanran.foundation.user.infrastructure.wechat.WechatClient;
+import com.lanran.foundation.user.infrastructure.wechat.WechatClient.Identity;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +27,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.UUID;
 import java.util.regex.Pattern;
 
 @SpringBootTest(
@@ -75,8 +74,8 @@ class AuthHttpTests {
 
     @Test
     void loginProtectedProfileLogoutAndStateReplay() throws Exception {
-        UUID id = UUID.randomUUID();
-        User user = new User(id, "测试", null, "active", null, null);
+        Long id = 101L;
+        User user = new User(id, "alice", "测试", null, "active", null, null);
         when(auth.login("alice", "test-password")).thenReturn(user);
         when(auth.active(id)).thenReturn(user);
         assertEquals(401, request("/api/auth/me", "GET", null, null).statusCode());
@@ -87,6 +86,8 @@ class AuthHttpTests {
                         "{\"loginName\":\"alice\",\"password\":\"test-password\"}",
                         null);
         assertEquals(200, login.statusCode());
+        assertTrue(login.body().contains("\"loginName\":\"alice\""));
+        assertTrue(!Pattern.compile("\"(?:id|userId)\"\\s*:").matcher(login.body()).find());
         var match = Pattern.compile("\"accessToken\"\\s*:\\s*\"([^\"]+)\"").matcher(login.body());
         assertTrue(match.find());
         String token = match.group(1);
@@ -107,5 +108,27 @@ class AuthHttpTests {
         assertEquals(200, request(path, "GET", null, null).statusCode());
         assertEquals(401, request(path, "GET", null, null).statusCode());
         verify(wechat, times(1)).website("valid-code");
+    }
+
+    @Test
+    void changingLoginNameRequiresCurrentSessionAndHidesInternalId() throws Exception {
+        Long id = 202L;
+        User user = new User(id, null, null, null, "active", null, null);
+        User changed = new User(id, "new_name", null, null, "active", null, null);
+        when(auth.active(id)).thenReturn(user);
+        when(auth.changeLoginName(id, "new_name")).thenReturn(changed);
+        String body = "{\"loginName\":\"new_name\"}";
+        assertEquals(401, request("/api/auth/me/login-name", "PUT", body, null).statusCode());
+        String token = sessions.issue(id).token();
+        assertEquals(
+                400,
+                request("/api/auth/me/login-name", "PUT", "{\"loginName\":\"x\"}", token)
+                        .statusCode());
+        var response = request("/api/auth/me/login-name", "PUT", body, token);
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("\"loginName\":\"new_name\""));
+        assertTrue(!Pattern.compile("\"(?:id|userId)\"\\s*:").matcher(response.body()).find());
+        verify(auth).changeLoginName(id, "new_name");
+        assertEquals(id, sessions.resolve(token));
     }
 }

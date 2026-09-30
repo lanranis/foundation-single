@@ -1,15 +1,16 @@
 package com.lanran.foundation.user.api;
 
-import com.lanran.foundation.user.api.dto.LoginResponse;
-import com.lanran.foundation.user.api.dto.PasswordLoginRequest;
-import com.lanran.foundation.user.api.dto.UserResponse;
-import com.lanran.foundation.user.api.dto.WechatAuthorizationResponse;
-import com.lanran.foundation.user.api.dto.WechatCodeRequest;
+import com.lanran.foundation.user.api.dto.request.LoginNameRequest;
+import com.lanran.foundation.user.api.dto.response.LoginResponse;
+import com.lanran.foundation.user.api.dto.request.PasswordLoginRequest;
+import com.lanran.foundation.user.api.dto.response.UserResponse;
+import com.lanran.foundation.user.api.dto.response.WechatAuthorizationResponse;
+import com.lanran.foundation.user.api.dto.request.WechatCodeRequest;
 import com.lanran.foundation.user.application.AuthFailure;
 import com.lanran.foundation.user.application.AuthService;
 import com.lanran.foundation.user.application.LoginSessions;
 import com.lanran.foundation.user.domain.User;
-import com.lanran.foundation.user.infrastructure.WechatClient;
+import com.lanran.foundation.user.infrastructure.wechat.WechatClient;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -31,12 +33,11 @@ import org.springframework.web.bind.annotation.RestController;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.UUID;
 
 /**
  * 账号密码、微信小程序及微信网站扫码登录接口。
  *
- * <p>公开 DTO 位于 api.dto；Controller 负责请求校验和授权状态， 用户身份、字典检查及绑定规则由 AuthService 处理。
+ * <p>请求 DTO 位于 api.dto.request，响应 DTO 位于 api.dto.response；Controller 负责请求校验和授权状态， 用户身份、字典检查及绑定规则由 AuthService 处理。
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -45,7 +46,7 @@ import java.util.UUID;
 public class AuthController {
 
     /** 保存在服务端 HTTP Session 中的一次性授权状态，不是数据库实体。 */
-    private record WebsiteState(String value, Instant expiresAt, UUID bindingUser) {}
+    private record WebsiteState(String value, Instant expiresAt, Long bindingUser) {}
 
     /** 用户认证与绑定业务。 */
     private final AuthService auth;
@@ -88,7 +89,7 @@ public class AuthController {
             @Valid @RequestBody WechatCodeRequest request, Authentication authentication) {
         return userResponse(
                 auth.wechat(
-                        wechat.mini(request.getCode()), UUID.fromString(authentication.getName())));
+                        wechat.mini(request.getCode()), Long.valueOf(authentication.getName())));
     }
 
     /** 创建网站扫码登录授权地址，浏览器需保留本次响应的 Session Cookie。 */
@@ -101,11 +102,11 @@ public class AuthController {
     @PostMapping("/wechat/website/bind/authorize")
     public WechatAuthorizationResponse bindWebsite(
             HttpServletRequest request, Authentication authentication) {
-        return authorize(request, UUID.fromString(authentication.getName()));
+        return authorize(request, Long.valueOf(authentication.getName()));
     }
 
     /** 生成五分钟有效的一次性 state，并绑定到当前浏览器会话。 */
-    private WechatAuthorizationResponse authorize(HttpServletRequest request, UUID bindingUser) {
+    private WechatAuthorizationResponse authorize(HttpServletRequest request, Long bindingUser) {
         byte[] bytes = new byte[32];
         new SecureRandom().nextBytes(bytes);
         String value = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -144,7 +145,16 @@ public class AuthController {
     /** 返回当前有效登录用户的公开资料。 */
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
-        return userResponse(auth.active(UUID.fromString(authentication.getName())));
+        return userResponse(auth.active(Long.valueOf(authentication.getName())));
+    }
+
+    /** 当前登录用户设置或修改登录名，不接受客户端指定用户主键。 */
+    @PutMapping("/me/login-name")
+    public UserResponse changeLoginName(
+            @Valid @RequestBody LoginNameRequest request, Authentication authentication) {
+        return userResponse(
+                auth.changeLoginName(
+                        Long.valueOf(authentication.getName()), request.getLoginName()));
     }
 
     /** 撤销当前 Bearer 凭证，成功返回 204。 */
@@ -163,6 +173,6 @@ public class AuthController {
 
     /** 映射公开资料，隔离内部微信标识。 */
     private static UserResponse userResponse(User user) {
-        return new UserResponse(user.id(), user.nickname(), user.avatarUrl(), user.status());
+        return new UserResponse(user.loginName(), user.nickname(), user.avatarUrl(), user.status());
     }
 }

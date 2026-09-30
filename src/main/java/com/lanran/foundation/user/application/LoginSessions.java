@@ -8,14 +8,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** 单机初版内存会话。重启后失效；多实例或持久会话需替换此实现。 */
 @Component
 public class LoginSessions {
 
-    public record Session(UUID userId, Instant expiresAt) {}
+    public record Session(Long userId, Instant expiresAt) {}
 
     public record Issued(String token, Instant expiresAt) {}
 
@@ -34,7 +33,7 @@ public class LoginSessions {
     }
 
     /** 签发两小时有效的随机凭证，并清理过期会话。 */
-    public synchronized Issued issue(UUID userId) {
+    public synchronized Issued issue(Long userId) {
         Instant now = clock.instant();
         sessions.entrySet().removeIf(e -> !e.getValue().expiresAt().isAfter(now));
         if (sessions.size() >= 10000) {
@@ -49,7 +48,7 @@ public class LoginSessions {
     }
 
     /** 解析有效凭证对应的用户，未知或过期凭证返回 null。 */
-    public UUID resolve(String token) {
+    public Long resolve(String token) {
         if (token == null) {
             return null;
         }
@@ -66,6 +65,8 @@ public class LoginSessions {
 
     /** 立即撤销当前凭证，不影响其他设备会话。 */
     public void revoke(String token) {
-        if (token != null) sessions.remove(token);
+        if (token != null) {
+            sessions.remove(token);
+        }
     }
 }
