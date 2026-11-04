@@ -21,22 +21,38 @@ public class PasswordLoginRequest {
     public PasswordLoginRequest() {
     }
 
-    /** 返回登录账号，3～64 位英文、数字或下划线。 */
+    /**
+     * 返回登录账号，3～64 位英文、数字或下划线。
+     *
+     * @return 客户端提交的原始登录名，服务端会再做规范化处理
+     */
     public String getLoginName() {
         return loginName;
     }
 
-    /** 设置登录账号，3～64 位英文、数字或下划线。 */
+    /**
+     * 设置登录账号，3～64 位英文、数字或下划线。
+     *
+     * @param loginName 待设置的登录名，由 JSON 反序列化写入
+     */
     public void setLoginName(String loginName) {
         this.loginName = loginName;
     }
 
-    /** 返回原始密码，仅用于当前请求，不得记录到日志。 */
+    /**
+     * 返回原始密码，仅用于当前请求，不得记录到日志。
+     *
+     * @return 客户端提交的原始密码
+     */
     public String getPassword() {
         return password;
     }
 
-    /** 设置原始密码，仅用于当前请求，不得记录到日志。 */
+    /**
+     * 设置原始密码，仅用于当前请求，不得记录到日志。
+     *
+     * @param password 待设置的原始密码，由 JSON 反序列化写入
+     */
     public void setPassword(String password) {
         this.password = password;
     }

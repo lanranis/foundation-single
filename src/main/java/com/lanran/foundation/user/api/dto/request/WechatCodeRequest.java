@@ -15,12 +15,20 @@ public class WechatCodeRequest {
     public WechatCodeRequest() {
     }
 
-    /** 返回客户端获取的临时 code，由服务端向微信验证。 */
+    /**
+     * 返回客户端获取的临时 code，由服务端向微信验证。
+     *
+     * @return 微信临时登录凭证
+     */
     public String getCode() {
         return code;
     }
 
-    /** 设置客户端获取的临时 code，由服务端向微信验证。 */
+    /**
+     * 设置客户端获取的临时 code，由服务端向微信验证。
+     *
+     * @param code 待设置的微信临时凭证，由 JSON 反序列化写入
+     */
     public void setCode(String code) {
         this.code = code;
     }

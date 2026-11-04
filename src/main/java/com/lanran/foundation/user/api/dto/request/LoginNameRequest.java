@@ -11,12 +11,24 @@ public class LoginNameRequest {
     @Pattern(regexp = "[A-Za-z0-9_]{3,64}", message = "需为 3～64 位英文、数字或下划线")
     private String loginName;
 
-    /** 返回待设置的登录名。 */
+    /** 用于请求 JSON 反序列化。 */
+    public LoginNameRequest() {
+    }
+
+    /**
+     * 返回待设置的登录名。
+     *
+     * @return 客户端提交的目标登录名，保留原始大小写
+     */
     public String getLoginName() {
         return loginName;
     }
 
-    /** 设置待修改的登录名。 */
+    /**
+     * 设置待修改的登录名。
+     *
+     * @param loginName 待设置的登录名，由 JSON 反序列化写入
+     */
     public void setLoginName(String loginName) {
         this.loginName = loginName;
     }
