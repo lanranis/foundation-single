@@ -14,6 +14,10 @@ import java.time.Instant;
 @TableName(value = "tusr_user", schema = "public")
 public class UserEntity {
 
+    /** 供 MyBatis 反射实例化；字段通过 Lombok 生成的访问器赋值，不另提供全参构造器。 */
+    public UserEntity() {
+    }
+
     /** 数据库自增主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;
@@ -54,7 +58,14 @@ public class UserEntity {
     /** 版本计数，当前不执行乐观锁比对。 */
     private Integer version;
 
-    /** 转换为领域快照。 */
+    /**
+     * 转换为领域快照。
+     *
+     * <p>不携带规范化登录名、状态字典类型、各时间戳和版本号等持久化字段，
+     * 避免领域对象泄露存储细节。
+     *
+     * @return 用户领域快照
+     */
     public User toDomain() {
         return new User(id, loginName, nickname, avatarUrl, status, wechatPlatformKey, wechatUnionid);
     }

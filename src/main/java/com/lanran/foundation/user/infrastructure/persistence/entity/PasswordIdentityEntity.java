@@ -13,6 +13,10 @@ import java.time.Instant;
 @TableName(value = "tusr_password_identity", schema = "public")
 public class PasswordIdentityEntity {
 
+    /** 供 MyBatis 反射实例化；字段通过 Lombok 生成的访问器赋值，不另提供全参构造器。 */
+    public PasswordIdentityEntity() {
+    }
+
     /** 数据库自增主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;

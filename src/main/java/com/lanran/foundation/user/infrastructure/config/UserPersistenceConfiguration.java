@@ -9,4 +9,8 @@ import org.springframework.context.annotation.Profile;
 @Configuration(proxyBeanMethods = false)
 @Profile("supabase")
 @MapperScan(basePackageClasses = UserMapper.class)
-public class UserPersistenceConfiguration {}
+public class UserPersistenceConfiguration {
+
+    /** 由 Spring 容器实例化；本类只承载 Mapper 扫描注解，不包含任何逻辑。 */
+    public UserPersistenceConfiguration() {}
+}
