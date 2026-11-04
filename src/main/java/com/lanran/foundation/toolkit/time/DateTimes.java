@@ -13,6 +13,9 @@ import java.util.Objects;
  */
 public final class DateTimes {
 
+    /** 纯静态工具类，禁止实例化。 */
+    private DateTimes() {}
+
     /**
      * 使用常用格式格式化 Java 时间值。
      *
