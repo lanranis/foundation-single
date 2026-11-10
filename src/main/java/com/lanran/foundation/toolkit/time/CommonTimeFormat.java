@@ -13,6 +13,14 @@ public enum CommonTimeFormat {
     /** 日期，例如 {@code 2026-09-04}。 */
     DATE("yyyy-MM-dd"),
 
+    /**
+     * 中文日期，例如 {@code 2026年09月04日}。
+     *
+     * <p>仅用于后端直接生成给人看的最终文本，如导出文件、报表、通知文案；
+     * 接口 JSON 输出统一使用 ISO-8601，展示格式由前端按用户时区与语言本地化。
+     */
+    DATE_CHINESE("yyyy年MM月dd日"),
+
     /** 紧凑日期，例如 {@code 20260904}。 */
     COMPACT_DATE("yyyyMMdd"),
 

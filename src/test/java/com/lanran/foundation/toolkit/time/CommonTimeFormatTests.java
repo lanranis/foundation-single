@@ -34,6 +34,7 @@ class CommonTimeFormatTests {
     private static Stream<Arguments> formatCases() {
         return Stream.of(
                 Arguments.of(CommonTimeFormat.DATE, DATE, "2026-09-04"),
+                Arguments.of(CommonTimeFormat.DATE_CHINESE, DATE, "2026年09月04日"),
                 Arguments.of(CommonTimeFormat.COMPACT_DATE, DATE, "20260904"),
                 Arguments.of(CommonTimeFormat.TIME_MINUTE, TIME, "08:07"),
                 Arguments.of(CommonTimeFormat.TIME_SECOND, TIME, "08:07:06"),

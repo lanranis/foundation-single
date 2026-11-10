@@ -133,6 +133,8 @@ String instant = DateTimes.format(instantValue, CommonTimeFormat.DATE_TIME_SECON
 
 `toolkit.time` 只提供业务无关的格式化基础能力，统一使用运行环境的系统默认时区。交易日、结算日、有效期和截止时间判断应放在具体业务能力的 `domain` 层；需要字符串解析或多格式容错时，先在业务适配边界明确输入格式，再单独评估 `DateTimeStrings`。
 
+接口 JSON 不用 `toolkit.time` 格式化：时间字段由 Jackson 直接输出 ISO-8601，展示格式交前端按用户时区与语言本地化。`toolkit.time` 只服务于后端直接生成、不再有前端接手的最终文本，例如导出文件、报表、通知文案和文件名。完整约定见 [数据库维护规则](../database/README.md)。
+
 ## 全局依赖方向
 
 ```text

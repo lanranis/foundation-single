@@ -84,8 +84,10 @@ t<domain>_<entity>[_<qualifier>...]
 - 唯一性属于业务规则时，应使用数据库唯一约束保证。
 - 索引应对应实际查询条件，不为每个字段机械创建索引。
 - 字段应写数据库注释，说明业务含义、取值范围或维护方。
-- 单独日期使用 PostgreSQL `date` 类型，对外输出格式统一为 `yyyy-MM-dd`。
-- 包含时间的字段使用 `timestamptz` 类型，对外输出格式统一为 `yyyy-MM-dd HH:mm:ss`。
+- 单独日期使用 PostgreSQL `date` 类型，包含时间的字段使用 `timestamptz` 类型。
+- 接口 JSON 输出统一为 ISO-8601：`date` 输出 `2026-11-04`，`timestamptz` 输出 `2026-11-04T06:14:29.302Z`。这是 Jackson 3 的默认行为，不需要额外配置，也不要用配置去强制覆盖使用方的显式意图。
+- 展示格式不由后端决定。后端不知道用户的时区与语言，返回 `yyyy年MM月dd日` 这类成品字符串会让前端无法排序、无法换算时区、无法切换语言、也无法计算“3 分钟前”这类相对时间，原始时间点信息已经丢失。页面展示由前端用 `Intl.DateTimeFormat`（浏览器原生、零依赖）或 `dayjs` 本地化；不引入 Moment.js，该项目已进入维护模式。
+- 后端只在直接生成给人看的最终文本时才自行格式化，例如导出文件、报表、通知文案、文件名与批次号，使用 `toolkit.time` 的 `CommonTimeFormat` 与 `DateTimes`；判断依据是输出物不再有前端接手。
 - `created_at` 和 `updated_at` 统一使用 `timestamptz`，默认使用数据库当前时间；数据库中保存时间值，不保存格式化后的字符串。
 - 布尔字段使用 PostgreSQL `boolean` 类型，命名使用 `enabled`、`deleted`、`visible` 等状态词，不以 `is_` 开头，以便 Java 生成自然的 `getEnabled/setEnabled` 方法。
 - 不统一使用字符 `0/1` 表示布尔状态；只有兼容旧系统时才使用 `smallint`，并增加 `check (<field> in (0, 1))` 约束。
