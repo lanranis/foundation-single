@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.lanran.foundation.user.application.AuthFailure;
 import com.lanran.foundation.user.application.AuthService;
 import com.lanran.foundation.user.application.LoginSessions;
 import com.lanran.foundation.user.domain.User;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -70,6 +72,21 @@ class AuthHttpTests {
                         null);
         assertEquals(400, response.statusCode());
         verify(auth, never()).login(anyString(), anyString());
+    }
+
+    /** 通用异常上提到 support.web 后，业务异常仍需由 AuthErrors 保留原状态码与提示。 */
+    @Test
+    void authFailureKeepsBusinessStatusAndMessage() throws Exception {
+        when(auth.login("bob", "test-password"))
+                .thenThrow(new AuthFailure(HttpStatus.CONFLICT, "账号已存在"));
+        var response =
+                request(
+                        "/api/auth/login",
+                        "POST",
+                        "{\"loginName\":\"bob\",\"password\":\"test-password\"}",
+                        null);
+        assertEquals(409, response.statusCode());
+        assertTrue(response.body().contains("账号已存在"));
     }
 
     @Test
